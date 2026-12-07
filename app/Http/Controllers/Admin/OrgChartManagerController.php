@@ -227,19 +227,24 @@ class OrgChartManagerController extends Controller
         return $tab;
     }
 
-    /** Move someone one place up or down among the people who share their manager. */
+    /**
+     * Move someone one place up or down among the people who share their manager AND their level.
+     * The chart keeps each level together (all directors side by side, then heads...), so order only
+     * changes within a level.
+     */
     private function move(Request $request, string $tab): string
     {
         $employeeId = (int) $request->post('employee_id', 0);
         $dir = $request->post('dir') === 'up' ? -1 : 1;
-        $row = DB::selectOne('SELECT parent_id FROM orgchart_structure WHERE employee_id = ?', [$employeeId]);
+        $row = DB::selectOne('SELECT parent_id, level FROM orgchart_structure WHERE employee_id = ?', [$employeeId]);
         $parentId = $row && $row['parent_id'] !== null ? (int) $row['parent_id'] : null;
+        $level = $row ? (int) $row['level'] : 0;
 
         $siblings = array_map('intval', array_column(DB::select(
             'SELECT os.employee_id FROM orgchart_structure os JOIN employees e ON e.id = os.employee_id
-             WHERE os.status = 1 AND e.status = 1 AND '.($parentId === null ? 'os.parent_id IS NULL' : 'os.parent_id = ?').'
-             ORDER BY os.sort_order, os.level, e.full_name',
-            $parentId === null ? [] : [$parentId]
+             WHERE os.status = 1 AND e.status = 1 AND os.level = ? AND '.($parentId === null ? 'os.parent_id IS NULL' : 'os.parent_id = ?').'
+             ORDER BY os.sort_order, e.full_name',
+            $parentId === null ? [$level] : [$level, $parentId]
         ), 'employee_id'));
 
         $i = array_search($employeeId, $siblings, true);

@@ -426,7 +426,8 @@
             if (n.parent_id && byId.has(n.parent_id) && n.parent_id !== n.employee_id) byId.get(n.parent_id).kids.push(n);
             else n.parent_id = null;
         });
-        const sorter = (a, b) => a.sort_order - b.sort_order || a.level - b.level || a.full_name.localeCompare(b.full_name);
+        // People of the same level sit side by side (directors together, then heads...); groups come last. sort_order orders people within a level.
+        const sorter = (a, b) => (a.isGroup ? 1 : 0) - (b.isGroup ? 1 : 0) || a.level - b.level || a.sort_order - b.sort_order || a.full_name.localeCompare(b.full_name);
         DATA.forEach(n => n.kids.sort(sorter));
         let roots = DATA.filter(n => !n.parent_id).sort(sorter);
 

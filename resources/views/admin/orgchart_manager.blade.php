@@ -468,7 +468,7 @@
 
         const byId = new Map(nodes.map(n => [n.employee_id, Object.assign(n, { kids: [] })]));
         nodes.forEach(n => { if (n.parent_id && byId.has(n.parent_id)) byId.get(n.parent_id).kids.push(n); });
-        const sorter = (a, b) => a.sort_order - b.sort_order || a.level - b.level || a.full_name.localeCompare(b.full_name);
+        const sorter = (a, b) => a.level - b.level || a.sort_order - b.sort_order || a.full_name.localeCompare(b.full_name);
         nodes.forEach(n => n.kids.sort(sorter));
         const roots = nodes.filter(n => !n.parent_id || !byId.has(n.parent_id)).sort(sorter);
         const empById = new Map(employees.map(e => [e.id, e]));
@@ -491,12 +491,14 @@
         /* ---------- Structure tree ---------- */
         const closed = new Set(nodes.filter(n => n.kids.length && ancestors(n).length >= 2).map(n => n.employee_id));
         let treeQuery = '';
-        function actionsHtml(n, siblings, i) {
+        function actionsHtml(n, siblings) {
+            // Up/down only moves within the same level (the chart keeps each level together)
+            const peers = siblings.filter(s => s.level === n.level), i = peers.indexOf(n);
             return `<div class="acts">
                 <button class="act" title="Add someone who reports to ${esc(n.full_name)}" onclick="OC.openAdd(${n.employee_id})"><i class="fas fa-user-plus"></i></button>
                 <button class="act" title="Edit" onclick="OC.openEdit(${n.employee_id})"><i class="fas fa-pen"></i></button>
                 <button class="act" title="Move up" ${i === 0 ? 'disabled' : ''} onclick="OC.move(${n.employee_id},'up')"><i class="fas fa-arrow-up"></i></button>
-                <button class="act" title="Move down" ${i === siblings.length - 1 ? 'disabled' : ''} onclick="OC.move(${n.employee_id},'down')"><i class="fas fa-arrow-down"></i></button>
+                <button class="act" title="Move down" ${i === peers.length - 1 ? 'disabled' : ''} onclick="OC.move(${n.employee_id},'down')"><i class="fas fa-arrow-down"></i></button>
                 <button class="act del" title="Remove from chart" onclick="OC.confirmDelete(${n.employee_id})"><i class="fas fa-trash"></i></button>
             </div>`;
         }
