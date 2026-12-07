@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\InjectCsrfToken::class,
             \App\Http\Middleware\ClearContentCache::class,
             \App\Http\Middleware\SpeedUpPages::class,
+            \App\Http\Middleware\NoCachePages::class,
         ]);
         // The hosting proxy (cPanel / Cloudflare) passes the visitor's IP like before
         $middleware->trustProxies(at: '*');
