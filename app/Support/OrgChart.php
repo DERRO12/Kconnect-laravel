@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Organization chart shared code (was orgchart_lib.php).
@@ -114,6 +115,174 @@ final class OrgChart
         unset($row);
 
         return $rows;
+    }
+
+    /**
+     * Groups (orgchart_groups + orgchart_group_members): a named set of people who report to one person,
+     * e.g. "ICT Committee" reporting to the CEO. Shown in the staff chart's sidebar.
+     * Tables are created only when missing (nothing existing is changed). Same SQL: database/sql/orgchart_groups.sql
+     */
+    public static function groupTableSql(): array
+    {
+        return [
+            'orgchart_groups' => "CREATE TABLE `orgchart_groups` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `leader_id` int(11) DEFAULT NULL,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `status` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_ocg_status` (`status`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+            'orgchart_group_members' => "CREATE TABLE `orgchart_group_members` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `group_id` int(11) NOT NULL,
+  `employee_id` int(11) NOT NULL,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ocgm` (`group_id`, `employee_id`),
+  CONSTRAINT `orgchart_group_members_group_fk` FOREIGN KEY (`group_id`) REFERENCES `orgchart_groups` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+        ];
+    }
+
+    public static function groupTablesExist(): bool
+    {
+        foreach (array_keys(self::groupTableSql()) as $table) {
+            if (! Schema::hasTable($table)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Create any missing group table. Returns an error message, or null when all exist. */
+    public static function ensureGroupTables(): ?string
+    {
+        try {
+            foreach (self::groupTableSql() as $table => $sql) {
+                if (! Schema::hasTable($table)) {
+                    DB::statement($sql);
+                }
+            }
+
+            return null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $e->getMessage();
+        }
+    }
+
+    /**
+     * Active groups with their leader ("reports to") and members, as person entries shaped like nodes().
+     * People who are in the chart keep their chart level and title; others show as Staff.
+     * Inactive employees are left out. $nodes is the result of nodes().
+     */
+    public static function groups(array $nodes): array
+    {
+        try {
+            if (! self::groupTablesExist()) {
+                return [];
+            }
+            $groups = DB::select('SELECT id, name, description, leader_id, sort_order FROM orgchart_groups WHERE status = 1 ORDER BY sort_order, name');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
+        if (! $groups) {
+            return [];
+        }
+        $members = [];
+        foreach (DB::select('SELECT m.group_id, m.employee_id FROM orgchart_group_members m
+                JOIN employees e ON e.id = m.employee_id AND e.status = 1
+                ORDER BY m.sort_order, e.full_name') as $m) {
+            $members[(int) $m['group_id']][] = (int) $m['employee_id'];
+        }
+
+        $ids = [];
+        foreach ($groups as $g) {
+            if ($g['leader_id'] !== null) {
+                $ids[] = (int) $g['leader_id'];
+            }
+        }
+        foreach ($members as $list) {
+            array_push($ids, ...$list);
+        }
+        $people = self::people($nodes, $ids);
+
+        $out = [];
+        foreach ($groups as $g) {
+            $leaderId = $g['leader_id'] !== null ? (int) $g['leader_id'] : null;
+            $list = [];
+            foreach ($members[(int) $g['id']] ?? [] as $id) {
+                if ($id !== $leaderId && isset($people[$id])) {
+                    $list[] = $people[$id];
+                }
+            }
+            $out[] = [
+                'id' => (int) $g['id'],
+                'name' => (string) $g['name'],
+                'description' => (string) ($g['description'] ?? ''),
+                'sort_order' => (int) $g['sort_order'],
+                'leader' => $leaderId !== null ? ($people[$leaderId] ?? null) : null,
+                'members' => $list,
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Person entries (same keys as nodes(), plus in_chart) for the given active employee ids, keyed by id. */
+    private static function people(array $nodes, array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $byId = array_column($nodes, null, 'employee_id');
+        $out = [];
+        $missing = [];
+        foreach ($ids as $id) {
+            if (isset($byId[$id])) {
+                $out[$id] = $byId[$id] + ['in_chart' => true];
+            } else {
+                $missing[] = $id;
+            }
+        }
+        if ($missing) {
+            $rows = DB::select('SELECT e.id, e.employee_code, e.full_name, e.email, e.phone, e.extension, e.mobile,
+                    e.photo, e.department, e.position, e.join_date, c.id AS company_id, c.name AS company_name
+                FROM employees e LEFT JOIN companies c ON c.id = e.company_id
+                WHERE e.status = 1 AND e.id IN ('.implode(',', array_fill(0, count($missing), '?')).')', $missing);
+            foreach ($rows as $r) {
+                $out[(int) $r['id']] = [
+                    'org_id' => 0,
+                    'employee_id' => (int) $r['id'],
+                    'parent_id' => null,
+                    'level' => 8,
+                    'level_label' => self::LEVELS[8]['label'],
+                    'sort_order' => 0,
+                    'employee_code' => (string) $r['employee_code'],
+                    'full_name' => (string) $r['full_name'],
+                    'position' => (string) ($r['position'] ?? ''),
+                    'department' => (string) ($r['department'] ?? ''),
+                    'company_id' => $r['company_id'] !== null ? (int) $r['company_id'] : null,
+                    'company_name' => (string) ($r['company_name'] ?? ''),
+                    'email' => (string) ($r['email'] ?? ''),
+                    'phone' => (string) ($r['phone'] ?? ''),
+                    'extension' => (string) ($r['extension'] ?? ''),
+                    'mobile' => (string) ($r['mobile'] ?? ''),
+                    'join_date' => (string) ($r['join_date'] ?? ''),
+                    'photo' => self::photoUrl($r['photo']),
+                    'in_chart' => false,
+                ];
+            }
+        }
+
+        return $out;
     }
 
     /**

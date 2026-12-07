@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class OrgChartManagerController extends Controller
 {
-    private const TABS = ['structure', 'table', 'pending'];
+    private const TABS = ['structure', 'table', 'pending', 'groups'];
 
     /** admin/orgchart_manager */
     public function index(Request $request)
@@ -35,8 +35,27 @@ class OrgChartManagerController extends Controller
             return kc_redirect_response(url('admin/orgchart_manager').($tab ? '?tab='.urlencode($tab) : ''));
         }
 
+        $groupError = OrgChart::ensureGroupTables();
         $orgData = OrgChart::nodes();
         $byId = array_column($orgData, null, 'employee_id');
+        $groups = [];
+        if ($groupError === null) {
+            $members = [];
+            foreach (DB::select('SELECT m.group_id, m.employee_id FROM orgchart_group_members m
+                    JOIN employees e ON e.id = m.employee_id AND e.status = 1 ORDER BY m.sort_order, e.full_name') as $m) {
+                $members[(int) $m['group_id']][] = (int) $m['employee_id'];
+            }
+            foreach (DB::select('SELECT id, name, description, leader_id, sort_order FROM orgchart_groups WHERE status = 1 ORDER BY sort_order, name') as $g) {
+                $groups[] = [
+                    'id' => (int) $g['id'],
+                    'name' => (string) $g['name'],
+                    'description' => (string) ($g['description'] ?? ''),
+                    'leader_id' => $g['leader_id'] !== null ? (int) $g['leader_id'] : null,
+                    'sort_order' => (int) $g['sort_order'],
+                    'member_ids' => $members[(int) $g['id']] ?? [],
+                ];
+            }
+        }
 
         $employees = [];
         foreach (DB::select('SELECT e.id, e.employee_code, e.full_name, e.position, e.department, e.photo, c.name AS company_name
@@ -82,7 +101,7 @@ class OrgChartManagerController extends Controller
 
         return view('admin.orgchart_manager', compact(
             'orgData', 'employees', 'pending', 'issues', 'totalInChart', 'topLevelCount', 'levelsUsed',
-            'activeTab', 'levels', 'message', 'messageType'
+            'activeTab', 'levels', 'message', 'messageType', 'groups', 'groupError'
         ));
     }
 
@@ -96,6 +115,8 @@ class OrgChartManagerController extends Controller
             'bulk_add' => $this->bulkAdd($request),
             'delete' => $this->remove($request, $tab),
             'move' => $this->move($request, $tab),
+            'group_save' => $this->groupSave($request),
+            'group_delete' => $this->groupDelete($request),
             default => '',
         };
     }
@@ -233,6 +254,69 @@ class OrgChartManagerController extends Controller
         }
 
         return $tab;
+    }
+
+    /** Create or update a group: its name, who it reports to, and its members. */
+    private function groupSave(Request $request): string
+    {
+        if ($err = OrgChart::ensureGroupTables()) {
+            return $this->fail('Could not set up the groups tables: '.$err, 'groups');
+        }
+        $groupId = (int) $request->post('group_id', 0);
+        $name = mb_substr(trim((string) $request->post('name', '')), 0, 150);
+        $description = mb_substr(trim((string) $request->post('description', '')), 0, 255);
+        $leaderId = ! empty($request->post('leader_id')) ? (int) $request->post('leader_id') : null;
+        $sortOrder = max(0, min(9999, (int) $request->post('sort_order', 0)));
+        $memberIds = array_values(array_unique(array_filter(array_map('intval', (array) $request->post('member_ids', [])))));
+
+        if ($name === '') {
+            return $this->fail('Please give the group a name.', 'groups');
+        }
+        if ($leaderId !== null && ! DB::selectOne('SELECT id FROM employees WHERE id = ? AND status = 1', [$leaderId])) {
+            return $this->fail('The person the group reports to was not found or is inactive.', 'groups');
+        }
+        $memberIds = array_values(array_filter($memberIds, fn ($id) => $id !== $leaderId));
+        if ($memberIds) {
+            $valid = array_map('intval', array_column(DB::select('SELECT id FROM employees WHERE status = 1 AND id IN ('
+                .implode(',', array_fill(0, count($memberIds), '?')).')', $memberIds), 'id'));
+            $memberIds = array_values(array_filter($memberIds, fn ($id) => in_array($id, $valid, true)));
+        }
+
+        DB::transaction(function () use (&$groupId, $name, $description, $leaderId, $sortOrder, $memberIds) {
+            $exists = $groupId > 0 && DB::selectOne('SELECT id FROM orgchart_groups WHERE id = ?', [$groupId]);
+            if ($exists) {
+                DB::update('UPDATE orgchart_groups SET name = ?, description = ?, leader_id = ?, sort_order = ?, status = 1, updated_at = NOW() WHERE id = ?',
+                    [$name, $description !== '' ? $description : null, $leaderId, $sortOrder, $groupId]);
+                DB::delete('DELETE FROM orgchart_group_members WHERE group_id = ?', [$groupId]);
+            } else {
+                DB::insert('INSERT INTO orgchart_groups (name, description, leader_id, sort_order, status) VALUES (?, ?, ?, ?, 1)',
+                    [$name, $description !== '' ? $description : null, $leaderId, $sortOrder]);
+                $groupId = (int) DB::getPdo()->lastInsertId();
+            }
+            foreach ($memberIds as $i => $id) {
+                DB::insert('INSERT INTO orgchart_group_members (group_id, employee_id, sort_order) VALUES (?, ?, ?)', [$groupId, $id, ($i + 1) * 10]);
+            }
+        });
+        $count = count($memberIds);
+        $this->flash("Group \"$name\" saved with $count member".($count === 1 ? '' : 's').'.');
+
+        return 'groups';
+    }
+
+    /** Delete a group. Only the group goes: the people and the chart are not changed. */
+    private function groupDelete(Request $request): string
+    {
+        if (OrgChart::ensureGroupTables() !== null) {
+            return 'groups';
+        }
+        $groupId = (int) $request->post('group_id', 0);
+        $row = DB::selectOne('SELECT name FROM orgchart_groups WHERE id = ?', [$groupId]);
+        if ($row) {
+            DB::delete('DELETE FROM orgchart_groups WHERE id = ?', [$groupId]);
+            $this->flash('Group "'.$row['name'].'" was deleted. The people in it were not changed.');
+        }
+
+        return 'groups';
     }
 
     private function flash(string $message, string $type = 'success'): void

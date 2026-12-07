@@ -106,6 +106,17 @@
         .bulk-bar { display: none; position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 12px 0 2px; gap: 8px; align-items: center; flex-wrap: wrap; }
         .bulk-bar.show { display: flex; }
 
+        .ocg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+        .ocg-card { border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; background: #fff; }
+        .ocg-top { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+        .ocg-top b { display: block; font-size: 1rem; }
+        .ocg-top small { display: block; color: var(--gray); font-size: .8rem; }
+        .ocg-lead { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f8fafc; border-radius: 10px; margin-bottom: 10px; }
+        .ocg-lead .av, .ocg-chip .av { width: 26px; height: 26px; flex: 0 0 26px; font-size: .62rem; }
+        .ocg-people { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ocg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border: 1px solid var(--border); border-radius: 20px; font-size: .78rem; font-weight: 600; }
+        .min-w-0 { min-width: 0; }
+
         @media (max-width: 991px) { .main-content { margin-left: 0; padding: 16px; } }
         @media (max-width: 640px) {
             .lvl, .cnt { display: none; }
@@ -176,6 +187,7 @@
                 <button data-tab="structure"><i class="fas fa-sitemap me-1"></i>Structure</button>
                 <button data-tab="table"><i class="fas fa-table me-1"></i>Table</button>
                 <button data-tab="pending"><i class="fas fa-user-clock me-1"></i>Not in chart <span class="badge rounded-pill">{{ count($pending) }}</span></button>
+                <button data-tab="groups"><i class="fas fa-people-group me-1"></i>Groups <span class="badge rounded-pill">{{ count($groups) }}</span></button>
             </div>
             <div class="panel-body">
                 <!-- STRUCTURE (tree editor) -->
@@ -260,9 +272,77 @@
                     </form>
                     @endif
                 </div>
+
+                <!-- GROUPS -->
+                <div class="tab-pane-oc" id="tab-groups">
+                    @if ($groupError !== null)
+                        <div class="alert alert-danger">The groups tables could not be created: {{ $groupError }}.
+                            Run <code>database/sql/orgchart_groups.sql</code> in phpMyAdmin, then reload this page.</div>
+                    @else
+                    <div class="toolbar">
+                        <span class="text-muted small flex-grow-1">A group is a set of people who report to one person, e.g. a committee or a project team.
+                            Groups appear in the sidebar of the staff organization chart; clicking one shows everyone in it.</span>
+                        <button class="btn btn-gradient btn-sm" onclick="OC.openGroup()"><i class="fas fa-plus me-1"></i>New group</button>
+                    </div>
+                    <div id="groupsList" class="ocg-list"></div>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
+
+    <!-- Group modal -->
+    <div class="modal fade" id="groupModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" id="groupForm" action="{{ url('admin/orgchart_manager') }}">
+                    @csrf
+                    <input type="hidden" name="action" value="group_save">
+                    <input type="hidden" name="group_id" id="groupId" value="">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="groupTitle"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label">Group name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" id="groupName" class="form-control" maxlength="150" required placeholder="e.g. ICT Committee">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Order</label>
+                                <input type="number" name="sort_order" id="groupOrder" class="form-control" value="0" min="0" max="9999">
+                                <div class="form-text">Lower shows first in the sidebar.</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Description</label>
+                                <input type="text" name="description" id="groupDesc" class="form-control" maxlength="255" placeholder="Optional, shown under the group name">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Reports to</label>
+                                <select name="leader_id" id="groupLeader" placeholder="Choose the person this group reports to..."></select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Members</label>
+                                <select name="member_ids[]" id="groupMembers" multiple placeholder="Type names to add people..."></select>
+                                <div class="form-text">Any active employee can be added, whether or not they are in the chart.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-gradient"><i class="fas fa-save me-2"></i>Save group</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" id="groupDeleteForm" class="d-none" action="{{ url('admin/orgchart_manager') }}">
+        @csrf
+        <input type="hidden" name="action" value="group_delete">
+        <input type="hidden" name="group_id" id="groupDeleteId">
+    </form>
 
     <!-- Add / Edit modal -->
     <div class="modal fade" id="editModal" tabindex="-1" data-bs-backdrop="static">
@@ -371,6 +451,7 @@
         nodes: {!! json_encode($orgData, \App\Support\OrgChart::JSON_FLAGS) !!},
         employees: {!! json_encode($employees, \App\Support\OrgChart::JSON_FLAGS) !!},
         levels: {!! json_encode($levels, \App\Support\OrgChart::JSON_FLAGS) !!},
+        groups: {!! json_encode($groups, \App\Support\OrgChart::JSON_FLAGS) !!},
         activeTab: {!! json_encode($activeTab) !!}
     };
     </script>
@@ -378,7 +459,7 @@
     <script>
     const OC = (function () {
         'use strict';
-        const { nodes, employees, levels } = window.OC_DATA;
+        const { nodes, employees, levels, groups } = window.OC_DATA;
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const color = lv => (levels[lv] || levels[8]).color;
         const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -627,11 +708,72 @@
             document.getElementById('moveForm').submit();
         }
 
+        /* ---------- Groups ---------- */
+        const groupEl = document.getElementById('groupsList');
+        const empLevel = id => byId.has(id) ? byId.get(id).level : 8;
+        function renderGroups() {
+            if (!groupEl) return;
+            if (!groups.length) {
+                groupEl.innerHTML = `<div class="text-center text-muted py-5"><i class="fas fa-people-group fa-3x mb-3" style="color:#cbd5e1"></i>
+                    <p>No groups yet. Create one, choose who it reports to and add its members.</p>
+                    <button class="btn btn-gradient" onclick="OC.openGroup()"><i class="fas fa-plus me-1"></i>Create the first group</button></div>`;
+                return;
+            }
+            groupEl.innerHTML = groups.map(g => {
+                const leader = g.leader_id ? empById.get(g.leader_id) : null;
+                const people = g.member_ids.map(id => empById.get(id)).filter(Boolean);
+                return `<div class="ocg-card">
+                    <div class="ocg-top">
+                        <div class="flex-grow-1 min-w-0"><b>${esc(g.name)}</b>${g.description ? `<small>${esc(g.description)}</small>` : ''}</div>
+                        <div class="d-flex gap-1">
+                            <button class="act" title="Edit group" onclick="OC.openGroup(${g.id})"><i class="fas fa-pen"></i></button>
+                            <button class="act del" title="Delete group" onclick="OC.deleteGroup(${g.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="ocg-lead"><span class="text-muted small me-1">Reports to</span>${leader
+                        ? `${av(leader.full_name, leader.photo, empLevel(leader.id))}<b class="small">${esc(leader.full_name)}</b>`
+                        : '<span class="small fst-italic text-muted">nobody chosen</span>'}</div>
+                    <div class="ocg-people">${people.length ? people.map(p => `<span class="ocg-chip" title="${esc([p.position, p.department].filter(Boolean).join(' · '))}">${av(p.full_name, p.photo, empLevel(p.id))}${esc(p.full_name)}</span>`).join('')
+                        : '<span class="small text-muted">No members yet</span>'}</div>
+                    <div class="small text-muted mt-2">${people.length} member${people.length === 1 ? '' : 's'}</div>
+                </div>`;
+            }).join('');
+        }
+        let groupModal = null, leaderTs = null, membersTs = null;
+        const empOptions = () => employees.map(e => ({ value: String(e.id), text: `${e.full_name} (${e.employee_code})`, sub: [e.position, e.department].filter(Boolean).join(' · ') }));
+        function openGroup(id) {
+            const g = id ? groups.find(x => x.id === id) : null;
+            if (!groupModal) {
+                groupModal = new bootstrap.Modal(document.getElementById('groupModal'));
+                leaderTs = new TomSelect('#groupLeader', { options: empOptions(), maxItems: 1, allowEmptyOption: true, searchField: ['text', 'sub'], render: empRender });
+                membersTs = new TomSelect('#groupMembers', { options: empOptions(), maxItems: null, searchField: ['text', 'sub'], plugins: ['remove_button'], render: empRender });
+            }
+            document.getElementById('groupTitle').innerHTML = g
+                ? `<i class="fas fa-pen me-2" style="color:#f59e0b"></i>Edit group`
+                : '<i class="fas fa-people-group me-2" style="color:var(--kiboko-blue)"></i>New group';
+            document.getElementById('groupId').value = g ? g.id : '';
+            document.getElementById('groupName').value = g ? g.name : '';
+            document.getElementById('groupDesc').value = g ? g.description : '';
+            document.getElementById('groupOrder').value = g ? g.sort_order : (groups.length + 1) * 10;
+            leaderTs.clear(true); membersTs.clear(true);
+            if (g && g.leader_id) leaderTs.setValue(String(g.leader_id), true);
+            if (g) membersTs.setValue(g.member_ids.map(String), true);
+            groupModal.show();
+            setTimeout(() => document.getElementById('groupName').focus(), 350);
+        }
+        function deleteGroup(id) {
+            const g = groups.find(x => x.id === id); if (!g) return;
+            if (!confirm(`Delete the group "${g.name}"? The people in it are not changed.`)) return;
+            document.getElementById('groupDeleteId').value = id;
+            document.getElementById('groupDeleteForm').submit();
+        }
+
         tab(currentTab);
         renderTree();
+        renderGroups();
         setTimeout(() => document.querySelectorAll('.message-alert.success').forEach(el => el.remove()), 6000);
 
-        return { openAdd, openEdit, confirmDelete, move, toggle, expandAll, tab };
+        return { openAdd, openEdit, confirmDelete, move, toggle, expandAll, tab, openGroup, deleteGroup };
     })();
     </script>
     @endverbatim

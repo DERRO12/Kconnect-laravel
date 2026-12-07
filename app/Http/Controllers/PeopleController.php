@@ -713,8 +713,9 @@ class PeopleController extends Controller
         $isAdminUser = isAdmin();
         $orgNodes = OrgChart::nodes();
         $levels = OrgChart::LEVELS;
+        $orgGroups = OrgChart::groups($orgNodes);
 
-        return view('orgchart_view', compact('employeeName', 'employeeCode', 'employeePhoto', 'isAdminUser', 'orgNodes', 'levels'));
+        return view('orgchart_view', compact('employeeName', 'employeeCode', 'employeePhoto', 'isAdminUser', 'orgNodes', 'levels', 'orgGroups'));
     }
 
     /** ajax-company-view.php: company details fragment */
