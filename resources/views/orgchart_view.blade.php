@@ -111,49 +111,13 @@
         .oc-crumbs a { color: var(--blue); text-decoration: none; font-weight: 600; cursor: pointer; }
         .oc-crumbs .sep { color: var(--muted); }
 
-        /* ---------- Sidebar with groups ---------- */
-        .oc-layout { display: block; }
-        .oc-layout.has-side { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; align-items: start; }
-        .oc-main { min-width: 0; }
-        .oc-side {
-            background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 8px;
-            position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow-y: auto;
-        }
-        .oc-side-h { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gray); font-weight: 700; padding: 10px 10px 4px; }
-        .oc-side-i {
-            display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left;
-            padding: 9px 10px; border-radius: 10px; font-size: .86rem; font-weight: 600; color: var(--dark);
-        }
-        .oc-side-i i { color: var(--muted); width: 16px; text-align: center; }
-        .oc-side-i span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .oc-side-i em { font-style: normal; font-size: .72rem; color: var(--gray); background: #f1f5f9; border-radius: 10px; padding: 1px 8px; }
-        .oc-side-i:hover { background: #f1f7fc; color: var(--blue); }
-        .oc-side-i.on { background: var(--blue); color: #fff; }
-        .oc-side-i.on i, .oc-side-i.on em { color: #fff; }
-        .oc-side-i.on em { background: rgba(255,255,255,.22); }
 
-        /* ---------- Group view ---------- */
-        .oc-group { display: none; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
-        .oc-group.show { display: block; }
-        .ocg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-        .ocg-head h4 { font-weight: 800; margin: 0; font-size: 1.25rem; }
-        .ocg-head p { color: var(--gray); margin: 4px 0 0; font-size: .9rem; }
-        .ocg-count { background: #e8f5fc; color: var(--blue); font-weight: 700; font-size: .8rem; border-radius: 20px; padding: 4px 12px; }
-        .ocg-tree { display: flex; flex-direction: column; align-items: center; }
-        .ocg-lbl { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gray); font-weight: 700; margin-bottom: 6px; }
-        .ocg-line { width: 2px; height: 34px; background: var(--line); position: relative; margin-bottom: 8px; }
-        .ocg-line::after { content: ''; position: absolute; left: -5px; bottom: -6px; border: 6px solid transparent; border-top-color: var(--line); border-bottom: 0; }
-        .ocg-members {
-            width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 14px;
-            border-top: 2px solid #e5ebf2; padding-top: 16px;
-        }
-        .ocg-person {
-            position: relative; min-height: 86px; background: #fff; border: 1.5px solid var(--border); border-radius: 14px;
-            box-shadow: 0 2px 6px rgba(15,23,42,.05); cursor: pointer; transition: box-shadow .15s, border-color .15s; padding-bottom: 12px;
-        }
-        .ocg-person::before { content: ''; position: absolute; left: -1.5px; right: -1.5px; top: -1.5px; height: 5px; background: var(--c); border-radius: 14px 14px 0 0; }
-        .ocg-person:hover { border-color: var(--c); box-shadow: 0 10px 24px rgba(15,23,42,.12); }
-        .ocg-person.lead { width: 260px; border-width: 2px; }
+        /* ---------- Group box in the chart ---------- */
+        .oc-card-grp { --c: var(--blue); border-style: dashed; border-color: #9fd3ec; background: #f6fbfe; }
+        .oc-card-grp::before { background: var(--grad); }
+        .oc-av-grp { --c: var(--blue); border-style: solid; font-size: 1.05rem; }
+        .oc-row-grp { --c: var(--blue); }
+        .oc-row-grp .oc-name { color: var(--blue); }
 
         /* ---------- Chart viewport ---------- */
         .oc-viewport {
@@ -301,18 +265,11 @@
             .oc-hide-sm { display: none !important; }
             .offcanvas.oc-detail { width: 100%; }
             .oc-row .oc-chip { display: none; }
-            .oc-layout.has-side { display: block; }
-            .oc-side { position: static; max-height: none; display: flex; gap: 6px; overflow-x: auto; padding: 6px; margin-bottom: 10px; }
-            .oc-side-h { display: none; }
-            .oc-side-i { width: auto; flex: 0 0 auto; white-space: nowrap; }
-            .oc-side-i span { overflow: visible; }
-            .ocg-person.lead { width: 100%; }
             .admin-fab { bottom: 12px; left: 12px; }
         }
         @media print {
             body { padding-top: 0; background: #fff; }
-            .navbar, .oc-toolbar, .oc-zoom, .oc-hint, .admin-fab, .oc-side, .oc-crumbs { display: none !important; }
-            .oc-layout.has-side { display: block; }
+            .navbar, .oc-toolbar, .oc-zoom, .oc-hint, .admin-fab, .oc-crumbs { display: none !important; }
             .oc-viewport { border: 0; background: none; height: auto !important; overflow: visible; }
             .oc-stage { position: relative; }
             @page { size: landscape; margin: 10mm; }
@@ -359,10 +316,6 @@
             </div>
         </div>
 
-        <div class="oc-layout">
-        <aside class="oc-side" id="ocSide" hidden></aside>
-        <div class="oc-main">
-        <div class="oc-group" id="ocGroup"></div>
         <div class="oc-toolbar" id="ocToolbar">
             <div class="oc-search">
                 <i class="fas fa-search"></i>
@@ -408,8 +361,6 @@
             </div>
         </div>
         <div class="oc-list" id="ocList"></div>
-        </div>
-        </div>
     </div>
 
     <div class="offcanvas offcanvas-end oc-detail" tabindex="-1" id="ocDetail">
@@ -451,6 +402,23 @@
             set(k, v) { try { localStorage.setItem('oc_' + k, JSON.stringify(v)); } catch (e) {} }
         };
 
+        /* ================= Groups become boxes in the chart ================= */
+        // Each group is a card under the person it reports to (id = minus the group id, so it never
+        // clashes with an employee). Clicking it lists everyone in the group.
+        const inChart = new Set(DATA.map(n => n.employee_id));
+        GROUPS.forEach(g => {
+            const lead = g.leader && inChart.has(g.leader.employee_id) ? g.leader : null;
+            DATA.push({
+                isGroup: true, group: g,
+                employee_id: -g.id, parent_id: lead ? lead.employee_id : null,
+                level: lead ? Math.min(8, lead.level + 1) : 8, level_label: 'Group',
+                sort_order: 100000 + g.sort_order,
+                full_name: g.name, position: `${g.members.length} member${g.members.length === 1 ? '' : 's'}`,
+                department: '', company_id: null, company_name: '', employee_code: '', photo: '',
+                search: g.members.map(m => m.full_name).join(' ')
+            });
+        });
+
         /* ================= Build the hierarchy ================= */
         const byId = new Map();
         DATA.forEach(n => { n.kids = []; byId.set(n.employee_id, n); });
@@ -478,11 +446,12 @@
         })();
 
         DATA.forEach(n => { n.depth = 0; let p = n; while (p.parent_id) { p = byId.get(p.parent_id); n.depth++; } });
-        const teamSize = (() => { const memo = new Map(); const f = n => { if (!memo.has(n.employee_id)) memo.set(n.employee_id, n.kids.reduce((s, k) => s + 1 + f(k), 0)); return memo.get(n.employee_id); }; return f; })();
+        const teamSize = (() => { const memo = new Map(); const f = n => { if (!memo.has(n.employee_id)) memo.set(n.employee_id, n.kids.reduce((s, k) => s + (k.isGroup ? 0 : 1) + f(k), 0)); return memo.get(n.employee_id); }; return f; })();
         const ancestors = n => { const out = []; let p = n; while (p.parent_id) { p = byId.get(p.parent_id); out.unshift(p); } return out; };
         const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
         const photoUrl = n => n.photo ? (/^(https?:)?\/\//.test(n.photo) ? n.photo : baseUrl + n.photo) : '';
         const avatar = n => {
+            if (n.isGroup) return `<div class="oc-av oc-av-grp"><i class="fas fa-people-group"></i></div>`;
             const url = photoUrl(n);
             return `<div class="oc-av" style="--c:${color(n.level)}">${url
                 ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.parentNode.textContent='${esc(initials(n.full_name))}'">`
@@ -500,7 +469,6 @@
             focus: null,
             selected: null,
             q: '', company: '', dept: '', level: 0,
-            group: null,
             s: 1, tx: 0, ty: 0
         };
         function defaultCollapse() {
@@ -520,7 +488,7 @@
             if (state.dept && n.department !== state.dept) return false;
             if (state.level && n.level !== state.level) return false;
             if (state.q) {
-                const hay = [n.full_name, n.position, n.department, n.employee_code, n.level_label, n.company_name].join(' ').toLowerCase();
+                const hay = [n.full_name, n.position, n.department, n.employee_code, n.level_label, n.company_name, n.search].join(' ').toLowerCase();
                 if (!state.q.toLowerCase().split(/\s+/).every(t => hay.includes(t))) return false;
             }
             return true;
@@ -620,6 +588,16 @@
         let L = null;
 
         function cardHtml(n, p) {
+            if (n.isGroup) {
+                const names = n.group.members.slice(0, 3).map(m => m.full_name.split(/\s+/)[0]).join(', ') + (n.group.members.length > 3 ? '…' : '');
+                return `<div class="oc-card oc-card-grp" data-id="${n.employee_id}" style="left:${p.x}px;top:${p.y}px" title="${esc(n.group.description || n.full_name)}">
+                    <div class="oc-body">${avatar(n)}
+                        <div class="oc-txt"><div class="oc-name">${esc(n.full_name)}</div>
+                            <div class="oc-pos">${esc(n.position)}</div>
+                            <div class="oc-meta">${esc(names || n.group.description)}</div></div></div>
+                    <div class="oc-foot"><span class="oc-chip">Group</span><span class="oc-team">View all <i class="fas fa-chevron-right ms-1"></i></span></div>
+                </div>`;
+            }
             const k = n.kids.length, closed = state.collapsed.has(n.employee_id);
             const team = teamSize(n);
             const meta = [n.department, n.company_name].filter(Boolean).join(' · ');
@@ -782,6 +760,13 @@
                 const kids = filt ? n.kids.filter(k => keep.has(k.employee_id)) : n.kids;
                 const open = filt || !state.listClosed.has(n.employee_id);
                 const team = teamSize(n);
+                if (n.isGroup) {
+                    return `<li><div class="oc-row oc-row-grp${state.selected === n.employee_id ? ' sel' : ''}${filt && matches(n) ? ' hit' : ''}" data-id="${n.employee_id}">
+                        <button class="chev none" aria-hidden="true"></button>${avatar(n)}
+                        <div class="oc-txt"><div class="oc-name">${esc(n.full_name)}</div><div class="oc-pos">${esc(n.position)}</div>
+                            <div class="oc-meta">${esc(n.group.description)}</div></div>
+                        <span class="oc-chip">Group</span><span class="oc-team"></span></div></li>`;
+                }
                 return `<li><div class="oc-row${state.selected === n.employee_id ? ' sel' : ''}${filt && matches(n) ? ' hit' : ''}" data-id="${n.employee_id}" style="--c:${color(n.level)}">
                     <button class="chev${kids.length ? '' : ' none'}" data-lt="${n.employee_id}" aria-label="Show or hide team"><i class="fas fa-chevron-${open ? 'down' : 'right'}"></i></button>
                     ${avatar(n)}
@@ -816,9 +801,11 @@
                 <i class="fas fa-chevron-right ms-auto text-muted small"></i></div>`;
         }
         function showDetail(n) {
+            if (n.isGroup) { showGroupDetail(n); return; }
             if (byId.has(n.employee_id)) n = byId.get(n.employee_id);
             else n = Object.assign({ kids: [] }, n, { parent_id: null, outside: true });
             const mgr = n.parent_id ? byId.get(n.parent_id) : null;
+            const reports = n.kids.filter(k => !k.isGroup);
             const inGroups = GROUPS.filter(g => (g.leader && g.leader.employee_id === n.employee_id) || g.members.some(m => m.employee_id === n.employee_id));
             const url = photoUrl(n), c = color(n.level);
             const row = (icon, label, val) => val ? `<div><i class="fas fa-${icon}"></i><span>${label}</span><b>${val}</b></div>` : '';
@@ -839,10 +826,10 @@
                     ${row('envelope', 'Email', n.email ? `<a href="mailto:${esc(n.email)}">${esc(n.email)}</a>` : '')}
                     ${row('phone', 'Phone', phone)}
                     ${row('mobile-screen', 'Mobile', n.mobile ? `<a href="tel:${esc(n.mobile)}">${esc(n.mobile)}</a>` : '')}
-                    ${row('users', 'Team size', teamSize(n) ? `${teamSize(n)} people (${n.kids.length} direct)` : '')}
+                    ${row('users', 'Team size', teamSize(n) ? `${teamSize(n)} people (${reports.length} direct)` : '')}
                 </div></div>
                 ${n.outside ? '' : `<div class="oc-d-sec"><h6>Reports to</h6>${mgr ? personRow(mgr) : '<div class="text-muted small px-2">Top of the organization</div>'}</div>`}
-                ${n.kids.length ? `<div class="oc-d-sec"><h6>Direct reports (${n.kids.length})</h6>${n.kids.map(personRow).join('')}</div>` : ''}
+                ${reports.length ? `<div class="oc-d-sec"><h6>Direct reports (${reports.length})</h6>${reports.map(personRow).join('')}</div>` : ''}
                 ${inGroups.length ? `<div class="oc-d-sec"><h6>Groups</h6>${inGroups.map(g => `<div class="oc-d-person" data-grp="${g.id}">
                     <div class="oc-av" style="--c:var(--blue)"><i class="fas fa-people-group"></i></div>
                     <div class="oc-txt"><div class="oc-name">${esc(g.name)}</div><div class="oc-pos">${g.leader && g.leader.employee_id === n.employee_id ? 'Group reports to them' : 'Member'}</div></div>
@@ -853,12 +840,12 @@
                 </div>`;
             $('ocDetailBody').onclick = e => {
                 const grp = e.target.closest('[data-grp]');
-                if (grp) { detail.hide(); setGroup(+grp.dataset.grp); return; }
+                if (grp) { const g = byId.get(-grp.dataset.grp); if (g) { locate(g.employee_id, false); showGroupDetail(g); } return; }
                 const go = e.target.closest('[data-go]');
-                if (go) { const t = byId.get(+go.dataset.go); if (!state.group) locate(t.employee_id, false); showDetail(t); return; }
+                if (go) { const t = personById(+go.dataset.go); if (byId.has(t.employee_id)) locate(t.employee_id, false); showDetail(t); return; }
                 const act = e.target.closest('[data-act]'); if (!act) return;
-                if (act.dataset.act === 'locate') { detail.hide(); setGroup(null, true); locate(n.employee_id, true); }
-                if (act.dataset.act === 'focus') { detail.hide(); setGroup(null, true); setFocus(n.employee_id); }
+                if (act.dataset.act === 'locate') { detail.hide(); locate(n.employee_id, true); }
+                if (act.dataset.act === 'focus') { detail.hide(); setFocus(n.employee_id); }
             };
             detail.show();
         }
@@ -908,7 +895,7 @@
         function renderLegend() {
             const hits = filterActive() ? DATA.filter(matches).length : null;
             $('ocLegend').innerHTML = hits !== null ? `<span class="oc-filter-note">${hits} match${hits === 1 ? '' : 'es'}<a href="#" id="ocClear">Clear</a></span>` : '';
-            $('ocLegend').style.display = hits !== null && !state.group ? '' : 'none';
+            $('ocLegend').style.display = hits !== null ? '' : 'none';
         }
         $('ocLegend').addEventListener('click', e => {
             if (e.target.id === 'ocClear') {
@@ -978,67 +965,35 @@
             return `<div class="oc-empty"><i class="fas fa-sitemap d-block"></i><h5>Organization chart not set up yet</h5>
                 <p class="mb-0">An administrator can add people from <b>Admin › Organization Chart</b>.</p></div>`;
         }
-        /* ================= Groups (sidebar) ================= */
-        const side = $('ocSide'), groupBox = $('ocGroup');
-        const groupById = new Map(GROUPS.map(g => [g.id, g]));
-        const groupPeople = new Map();   // employee_id -> person entry, for people shown only in groups
-        GROUPS.forEach(g => [g.leader, ...g.members].forEach(p => { if (p) groupPeople.set(p.employee_id, Object.assign({ kids: [] }, p)); }));
-        function renderSide() {
-            if (!GROUPS.length) { side.hidden = true; document.querySelector('.oc-layout').classList.remove('has-side'); return; }
-            side.hidden = false; document.querySelector('.oc-layout').classList.add('has-side');
-            side.innerHTML = `<div class="oc-side-h">View</div>
-                <button class="oc-side-i${state.group ? '' : ' on'}" data-g=""><i class="fas fa-sitemap"></i><span>Whole organization</span></button>
-                <div class="oc-side-h">Groups</div>` +
-                GROUPS.map(g => `<button class="oc-side-i${state.group === g.id ? ' on' : ''}" data-g="${g.id}" title="${esc(g.description || g.name)}">
-                    <i class="fas fa-people-group"></i><span>${esc(g.name)}</span><em>${g.members.length}</em></button>`).join('');
-        }
-        side.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) setGroup(b.dataset.g ? +b.dataset.g : null); });
-        function setGroup(id, silent) {
-            state.group = id && groupById.has(id) ? id : null;
-            const url = new URL(location.href);
-            state.group ? url.searchParams.set('group', state.group) : url.searchParams.delete('group');
-            history.replaceState(null, '', url);
-            renderSide();
-            if (!silent) { render(); if (!state.group && state.view === 'chart') initialView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-        }
-        function groupCard(p, lead) {
-            const meta = [p.department, p.company_name].filter(Boolean).join(' · ');
-            return `<div class="ocg-person${lead ? ' lead' : ''}" data-p="${p.employee_id}" style="--c:${color(p.level)}">
-                <div class="oc-body">${avatar(p)}
-                    <div class="oc-txt"><div class="oc-name">${esc(p.full_name)}</div>
-                        <div class="oc-pos">${esc(p.position || '—')}</div>
-                        <div class="oc-meta">${esc(meta)}</div></div></div>
-            </div>`;
-        }
-        function renderGroup() {
-            const g = groupById.get(state.group);
-            groupBox.innerHTML = `<div class="ocg-head">
-                    <div><h4><i class="fas fa-people-group me-2" style="color:var(--blue)"></i>${esc(g.name)}</h4>
-                        ${g.description ? `<p>${esc(g.description)}</p>` : ''}</div>
-                    <span class="ocg-count">${g.members.length} member${g.members.length === 1 ? '' : 's'}</span>
+        /* ================= Group details (side panel) ================= */
+        const groupPeople = new Map();   // employee_id -> person entry, for people who are only in groups
+        GROUPS.forEach(g => [g.leader, ...g.members].forEach(p => { if (p && !groupPeople.has(p.employee_id)) groupPeople.set(p.employee_id, Object.assign({ kids: [] }, p)); }));
+        const personById = id => byId.get(id) || groupPeople.get(id);
+        function showGroupDetail(n) {
+            const g = n.group;
+            const lead = g.leader ? personById(g.leader.employee_id) : null;
+            $('ocDetailBody').innerHTML = `
+                <div class="oc-d-head"><button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+                    <div class="small opacity-75">Group</div></div>
+                <div class="text-center px-3">
+                    <div class="oc-d-photo" style="color:var(--blue)"><i class="fas fa-people-group"></i></div>
+                    <h5 class="fw-bold mb-1">${esc(g.name)}</h5>
+                    ${g.description ? `<div class="text-muted small">${esc(g.description)}</div>` : ''}
+                    <span class="d-inline-block mt-2 px-3 py-1 rounded-pill text-white small fw-semibold" style="background:var(--blue)">${g.members.length} member${g.members.length === 1 ? '' : 's'}</span>
                 </div>
-                <div class="ocg-tree">
-                    ${g.leader ? `<div class="ocg-lbl">Reports to</div>${groupCard(g.leader, true)}<div class="ocg-line"></div>` : ''}
-                    <div class="ocg-members">${g.members.length ? g.members.map(m => groupCard(m)).join('')
-                        : '<div class="oc-empty py-4"><i class="fas fa-user-plus d-block"></i>No one has been added to this group yet.</div>'}</div>
-                </div>`;
+                <div class="oc-d-sec"><h6>Reports to</h6>${lead ? personRow(lead) : '<div class="text-muted small px-2">Not set</div>'}</div>
+                <div class="oc-d-sec"><h6>Members (${g.members.length})</h6>${g.members.length
+                    ? g.members.map(m => personRow(personById(m.employee_id))).join('')
+                    : '<div class="text-muted small px-2">No one has been added to this group yet.</div>'}</div>`;
+            $('ocDetailBody').onclick = e => {
+                const go = e.target.closest('[data-go]');
+                if (go) showDetail(personById(+go.dataset.go));
+            };
+            detail.show();
         }
-        groupBox.addEventListener('click', e => {
-            const c = e.target.closest('[data-p]'); if (!c) return;
-            const id = +c.dataset.p;
-            showDetail(byId.get(id) || groupPeople.get(id));
-        });
 
         function render() {
             document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
-            const inGroup = !!state.group;
-            groupBox.classList.toggle('show', inGroup);
-            $('ocToolbar').style.display = inGroup ? 'none' : '';
-            $('ocCrumbs').style.display = inGroup ? 'none' : '';
-            if (inGroup) {
-                viewport.style.display = 'none'; list.classList.remove('show');
-                renderLegend(); renderGroup(); return;
-            }
             viewport.style.display = state.view === 'chart' ? '' : 'none';
             list.classList.toggle('show', state.view === 'list');
             ['ocExpand', 'ocCollapse'].forEach(id => $(id).style.display = DATA.length ? '' : 'none');
@@ -1052,14 +1007,13 @@
         let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.view === 'chart') { sizeViewport(); applyTransform(); } }, 120); });
 
         fillFilters();
-        const deepGroup = +new URLSearchParams(location.search).get('group');
-        state.group = deepGroup && groupById.has(deepGroup) ? deepGroup : null;
-        renderSide();
         render();
-        if (state.view === 'chart' && !state.group) initialView();
+        if (state.view === 'chart') initialView();
         // Deep links: orgchart_view?emp=<employee id>, orgchart_view?group=<group id>
-        const deep = +new URLSearchParams(location.search).get('emp');
-        if (deep && byId.has(deep) && !state.group) { locate(deep, true); }
+        const params = new URLSearchParams(location.search);
+        const deep = +params.get('emp'), deepGroup = +params.get('group');
+        if (deep && byId.has(deep)) { locate(deep, true); }
+        else if (deepGroup && byId.has(-deepGroup)) { locate(-deepGroup, true); showGroupDetail(byId.get(-deepGroup)); }
     })();
     </script>
     @endverbatim

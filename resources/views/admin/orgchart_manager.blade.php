@@ -281,7 +281,7 @@
                     @else
                     <div class="toolbar">
                         <span class="text-muted small flex-grow-1">A group is a set of people who report to one person, e.g. a committee or a project team.
-                            Groups appear in the sidebar of the staff organization chart; clicking one shows everyone in it.</span>
+                            Each group shows as a box under the person it reports to in the staff organization chart; clicking it lists everyone in the group.</span>
                         <button class="btn btn-gradient btn-sm" onclick="OC.openGroup()"><i class="fas fa-plus me-1"></i>New group</button>
                     </div>
                     <div id="groupsList" class="ocg-list"></div>

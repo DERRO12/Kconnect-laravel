@@ -119,7 +119,7 @@ final class OrgChart
 
     /**
      * Groups (orgchart_groups + orgchart_group_members): a named set of people who report to one person,
-     * e.g. "ICT Committee" reporting to the CEO. Shown in the staff chart's sidebar.
+     * e.g. "ICT Committee" reporting to the CEO. Shown as a box under that person in the staff chart.
      * Tables are created only when missing (nothing existing is changed). Same SQL: database/sql/orgchart_groups.sql
      */
     public static function groupTableSql(): array
